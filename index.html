@@ -749,6 +749,11 @@ img{-webkit-user-drag:none;user-drag:none}
 .hmi{position:relative;height:38px;padding:0 16px;text-align:left;background:transparent;border:0;border-radius:8px;color:#f3e8d2;font-size:13px;cursor:pointer}
 .hmi:hover,.hmi:focus-visible{background:rgba(240,197,85,.16)}.hmi:focus-visible{outline:2px solid #f0c555}
 .hmi.nb::after{content:"";position:absolute;right:12px;top:50%;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:#e8452e}
+.xmr{display:flex;gap:6px;align-items:flex-start;margin-top:5px}
+.xmr>i{flex:none;font-style:normal;font-size:11px;font-weight:700;padding:1px 0;border-radius:9px;width:68px;text-align:center;white-space:nowrap}
+.xmw{background:#2f5a3a;color:#c6efd0}.xml{background:#6a2a2a;color:#f6cccc}.xms{background:#5a4a1c;color:#f3dc98}
+.xmr>span{display:flex;flex-wrap:wrap;gap:3px}
+.xmc{font-style:normal;font-size:11px;padding:0 6px;border:1px solid #5a4630;border-radius:8px;background:rgba(20,14,9,.6);white-space:nowrap}.xmc small{font-size:9.5px;color:#b8a68a;margin-left:2px}
 .shl{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;min-height:0;overflow:auto;flex:1;align-content:start}
 .shr{display:flex;align-items:center;gap:8px;padding:3px 8px;border:1px solid #3a2c20;border-radius:10px;background:rgba(20,14,9,.5)}
 .shr.na{opacity:.55}
@@ -2276,6 +2281,24 @@ function renderMissions(tab0){
 
 
 
+/* ===== 図鑑: カードの相性(ラウンド・得点などをいろいろ変えて、実際の判定を数千回ためして分類) ===== */
+const MU={};
+function muOf(a){if(MU[a])return MU[a];
+  let sd=(0x9e3779b9^Math.imul(a+1,2654435761))>>>0;
+  const R=()=>{sd=(sd+0x6D2B79F5)>>>0;let t=sd;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  const ri=n=>Math.floor(R()*n),N=CARDS.length,o={w:[],l:[],s:[]},T=1500;
+  const pk=x=>{const q=[x];while(q.length<5){const z=ri(N);if(!q.includes(z))q.push(z)}return q};
+  for(let b=0;b<N;b++){if(b===a)continue;let w=0,l=0;
+    for(let k=0;k<T;k++){const St=mkState([pk(a),pk(b)]),r=1+ri(5);
+      for(let rr=1;rr<r;rr++){St.round=rr;const h0=St.p[0].hand.filter(z=>z!==a),h1=St.p[1].hand.filter(z=>z!==b);resolve(St,[h0[ri(h0.length)],h1[ri(h1.length)]])}
+      St.round=r;const x=resolve(St,[a,b]);if(x===0)w++;else if(x===1)l++}
+    (w/T>=.8?o.w:l/T>=.8?o.l:o.s).push(b)}
+  for(const k of['w','l','s'])o[k].sort((x,y)=>CARDS[y].num-CARDS[x].num||x-y);
+  return MU[a]=o}
+const muH=a=>{let m;try{m=muOf(a)}catch(e){return ''}
+  const row=(cl,lb,arr)=>`<div class="xmr"><i class="${cl}">${lb}</i><span>${arr.length?arr.map(k=>`<em class="xmc">${esc(CARDS[k].n)}<small>${CARDS[k].num}</small></em>`).join(''):'<span style="color:#8a745a;font-size:11px">なし</span>'}</span></div>`;
+  return `<div class="dxb xmb"><b>カードの相性</b>${row('xmw','勝てる',m.w)}${row('xml','負ける',m.l)}${row('xms','場合による',m.s)}<p style="font-size:10.5px;color:#a8946f;margin-top:5px">ラウンド・得点・前の勝敗などをいろいろ変えて、この札が勝つ(負ける)割合が80%以上の札を分けています。それ以外は、状況しだいで勝敗が変わります。1ラウンドの勝敗だけを見ていて、得点は含みません。</p></div>`};
+
 /* ===== ショップ ===== */
 const SHOP={DK:[700,1000],BG:700,BK:500,BL:{p:150,lim:2},TK:{p:100,lim:3},DS:{p:10,lim:20},
   SELL:{ds:{v:2,lim:100},tk:{v:20,lim:3},bl:{v:40,lim:2},gem:{v:300}}};
@@ -2409,6 +2432,7 @@ function renderDex(sel0,pool0){
         <div class="lbl">勝利時の効果</div><div style="font-size:12px;line-height:1.55">${c.num<=5?esc(c.wt):'なし(数値6〜10のカード)'}</div></div></div>
       <div class="dxb"><b>使いどころ</b><p>${esc(d.tip)}</p></div>
       <div class="dxb w"><b>気をつけること</b><p>${esc(d.weak)}</p></div>
+      ${muH(sel)}
     </div>`,'bgT','grid-template-columns:1fr 372px;grid-template-rows:38px minmax(0,1fr)');
     on('home',renderTitle);
     on('pl',el=>{pool=el.dataset.v;if(pool!=='all'&&CARDS[sel].p!==pool)sel=CARDS.findIndex(x=>x.p===pool);draw()});
